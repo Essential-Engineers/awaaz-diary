@@ -2,11 +2,19 @@
 // Pure logic, no DOM or speech, so it runs the same in the browser and in node tests.
 import { parse, parseReading, addDays, toISO } from './parser.js';
 import { HOUSEHOLDS } from './lexicon.js';
+import { PACK, EXTRA, LOCALE } from './langs.js';
 
 export const STATES = { IDLE: 'idle', LISTENING: 'listening', CONFIRMING: 'confirming', CORRECTING: 'correcting', ASKING: 'asking_missing_field' };
 
 // hi = Roman Hindi (shown), dv = Devanagari Hindi (spoken, so hi-IN voices sound natural).
 const msg = (hi, en, kn, dv = hi) => ({ hi, en, kn, dv });
+// Adds the other language packs to a message. vars values may be functions of the language code.
+const fill = (tpl, vars, l) => tpl.replace(/\{(\w+)\}/g, (_, k) => (typeof vars[k] === 'function' ? vars[k](l) : vars[k]));
+function ext(m, key, vars = {}) {
+  for (const l of EXTRA) m[l] = fill(PACK[l].ui[key], vars, l);
+  return m;
+}
+export const LANG_KEYS = ['hi', 'en', 'kn', 'dv', ...EXTRA];
 export const T = {
   start: msg('Boliye, kiska visit tha?', 'Tell me, whose visit was it?', 'Heli, yaara mane bheti?', 'बोलिए, किसका विज़िट था?'),
   noisy: msg('Awaaz saaf nahi aayi, dobara boliye.', 'Could not hear clearly, please say it again.', 'Dhvani spashtavagilla, matte heli.', 'आवाज़ साफ़ नहीं आई, दोबारा बोलिए।'),
@@ -36,6 +44,10 @@ const NOTE_LABEL = {
   'BP high, reading not noted': msg('BP high, reading nahi li', 'BP high, reading not noted', 'BP jaasti, reading illa', 'बीपी हाई, रीडिंग नहीं ली'),
   'BP low, reading not noted': msg('BP low, reading nahi li', 'BP low, reading not noted', 'BP kadime, reading illa', 'बीपी लो, रीडिंग नहीं ली'),
 };
+for (const k of Object.keys(T)) ext(T[k], k);
+for (const k of Object.keys(VISIT_LABEL)) ext(VISIT_LABEL[k], `v_${k}`);
+const NOTE_KEY = { 'BP machine not working': 'n_machine', 'Not at home': 'n_nothome', 'BP high, reading not noted': 'n_bphigh', 'BP low, reading not noted': 'n_bplow' };
+for (const k of Object.keys(NOTE_LABEL)) ext(NOTE_LABEL[k], NOTE_KEY[k]);
 const COUNT = { hi: ['', 'ek', 'do', 'teen', 'chaar', 'paanch', 'chhah', 'saat', 'aath', 'nau'], dv: ['', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ'], kn: ['', 'ondu', 'eradu', 'mooru', 'naalku', 'aidu', 'aaru', 'elu', 'entu', 'ombattu'] };
 const ESSENTIAL_ORDER = ['name', 'visit_type', 'follow_up'];
 
@@ -50,40 +62,53 @@ function shortDate(iso, locale = 'en-IN') {
 }
 
 const dvName = (name) => HOUSEHOLDS.find((h) => h.name === name)?.hi || name;
+// A household name in a language's own script (Marathi shares Devanagari, Swahili uses Latin).
+export function scriptName(name, l) {
+  const h = HOUSEHOLDS.find((x) => x.name === name);
+  if (!h) return name;
+  if (l === 'dv' || l === 'mr') return h.hi;
+  return h[l] && !['hi', 'kn', 'en'].includes(l) ? h[l] : name;
+}
 const dvReading = (r) => r.replace('/', ' बटा ');
 
 // One spoken phrase per field, in all three languages.
 export function describe(field, draft, today) {
   switch (field) {
-    case 'name': return draft.name ? msg(draft.name, draft.name, draft.name, dvName(draft.name)) : null;
+    case 'name': {
+      if (!draft.name) return null;
+      const m = msg(draft.name, draft.name, draft.name, dvName(draft.name));
+      for (const l of EXTRA) m[l] = scriptName(draft.name, l);
+      return m;
+    }
     case 'pregnancy_month': {
       const n = draft.pregnancy_month;
-      return n ? msg(`${n} mahina`, `${n} months`, `${n} tingalu`, `${n} महीना`) : null;
+      return n ? ext(msg(`${n} mahina`, `${n} months`, `${n} tingalu`, `${n} महीना`), 'month', { n }) : null;
     }
     case 'visit_type': return draft.visit_type && !(draft.visit_type === 'pregnancy' && draft.pregnancy_month) ? VISIT_LABEL[draft.visit_type] : null;
     case 'bp': {
       if (draft.bp_checked === undefined) return null;
-      if (draft.bp_checked === false) return msg('BP check nahi hua', 'BP not checked', 'BP nodilla', 'बीपी चेक नहीं हुआ');
-      if (draft.bp_reading) return msg(`BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `बीपी ${dvReading(draft.bp_reading)}`);
+      if (draft.bp_checked === false) return ext(msg('BP check nahi hua', 'BP not checked', 'BP nodilla', 'बीपी चेक नहीं हुआ'), 'bp_no');
+      if (draft.bp_reading) return ext(msg(`BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `बीपी ${dvReading(draft.bp_reading)}`), 'bp_reading', { r: draft.bp_reading });
       if (draft.bp_vague) return null; // covered by the note
-      return msg('BP check hua', 'BP checked', 'BP nodiddu', 'बीपी चेक हुआ');
+      return ext(msg('BP check hua', 'BP checked', 'BP nodiddu', 'बीपी चेक हुआ'), 'bp_yes');
     }
     case 'iron_given':
       if (draft.iron_given === undefined) return null;
-      return draft.iron_given ? msg('iron ki goli di', 'iron tablets given', 'iron matre kottaddu', 'आयरन की गोली दी') : msg('iron ki goli nahi di', 'iron tablets not given', 'iron matre kottilla', 'आयरन की गोली नहीं दी');
+      return draft.iron_given ? ext(msg('iron ki goli di', 'iron tablets given', 'iron matre kottaddu', 'आयरन की गोली दी'), 'iron_yes')
+        : ext(msg('iron ki goli nahi di', 'iron tablets not given', 'iron matre kottilla', 'आयरन की गोली नहीं दी'), 'iron_no');
     case 'follow_up': {
       if (draft.follow_up_date === undefined) return null;
-      if (draft.follow_up_date === null) return msg('agla visit tay nahi', 'no follow-up set', 'mundina bheti illa', 'अगला विज़िट तय नहीं');
+      if (draft.follow_up_date === null) return ext(msg('agla visit tay nahi', 'no follow-up set', 'mundina bheti illa', 'अगला विज़िट तय नहीं'), 'fu_none');
       const diff = dayDiff(draft.follow_up_date, today), d = shortDate(draft.follow_up_date);
-      if (diff === 1) return msg('kal phir jaana', 'revisit tomorrow', 'naale bheti', 'कल फिर जाना');
-      if (diff === 7) return msg('agle hafte phir jaana', 'revisit next week', 'mundina vaara bheti', 'अगले हफ़्ते फिर जाना');
-      return msg(`${d} ko phir jaana`, `revisit on ${d}`, `${d} bheti`, `${shortDate(draft.follow_up_date, 'hi-IN')} को फिर जाना`);
+      if (diff === 1) return ext(msg('kal phir jaana', 'revisit tomorrow', 'naale bheti', 'कल फिर जाना'), 'fu_tomorrow');
+      if (diff === 7) return ext(msg('agle hafte phir jaana', 'revisit next week', 'mundina vaara bheti', 'अगले हफ़्ते फिर जाना'), 'fu_week');
+      return ext(msg(`${d} ko phir jaana`, `revisit on ${d}`, `${d} bheti`, `${shortDate(draft.follow_up_date, 'hi-IN')} को फिर जाना`), 'fu_date',
+        { d: (l) => shortDate(draft.follow_up_date, LOCALE[l]) });
     }
     case 'notes': {
       if (!draft.notes?.length) return null;
-      const parts = draft.notes.map((n) => NOTE_LABEL[n] || msg(n, n, n));
-      const j = (l) => parts.map((p) => p[l]).join(', ');
-      return msg(j('hi'), j('en'), j('kn'), j('dv'));
+      const parts = draft.notes.map((n) => NOTE_LABEL[n] || Object.fromEntries(LANG_KEYS.map((l) => [l, n])));
+      return Object.fromEntries(LANG_KEYS.map((l) => [l, parts.map((p) => p[l]).join(', ')]));
     }
   }
   return null;
@@ -95,8 +120,10 @@ const FIELD_GROUP = { name: 'name', pregnancy_month: 'pregnancy_month', visit_ty
 export function readback(draft, today, fields = READBACK_FIELDS, prefix = null) {
   const parts = fields.map((f) => describe(f, draft, today)).filter(Boolean);
   const join = (lang) => parts.map((p) => p[lang]).join(', ');
-  const pre = prefix || msg('', '', '', '');
-  return msg(`${pre.hi}${join('hi')}. Sahi hai?`, `${pre.en}${join('en')}. Correct?`, `${pre.kn}${join('kn')}. Sariyaa?`, `${pre.dv}${join('dv')}। सही है?`);
+  const pre = prefix || Object.fromEntries(LANG_KEYS.map((l) => [l, '']));
+  const out = msg(`${pre.hi}${join('hi')}. Sahi hai?`, `${pre.en}${join('en')}. Correct?`, `${pre.kn}${join('kn')}. Sariyaa?`, `${pre.dv}${join('dv')}। सही है?`);
+  for (const l of EXTRA) out[l] = `${pre[l]}${join(l)}${['bn', 'pa'].includes(l) ? '।' : '.'} ${PACK[l].ui.confirm}`;
+  return out;
 }
 
 export class Dialog {
@@ -134,7 +161,9 @@ export class Dialog {
     if (!names.length) return this.reply(T.nothingDue, { event: 'due', due: names });
     const n = names.length, list = names.join(', ');
     const dvList = names.map(dvName).join(', ');
-    return this.reply(msg(`Aaj ${COUNT.hi[n] || n} ghar: ${list}.`, `Today, ${n} home${n > 1 ? 's' : ''}: ${list}.`, `Ivattu ${COUNT.kn[n] || n} mane: ${list}.`, `आज ${COUNT.dv[n] || n} घर: ${dvList}।`), { event: 'due', due: names });
+    const m = msg(`Aaj ${COUNT.hi[n] || n} ghar: ${list}.`, `Today, ${n} home${n > 1 ? 's' : ''}: ${list}.`, `Ivattu ${COUNT.kn[n] || n} mane: ${list}.`, `आज ${COUNT.dv[n] || n} घर: ${dvList}।`);
+    ext(m, 'due', { n, list: (l) => names.map((x) => scriptName(x, l)).join(', ') });
+    return this.reply(m, { event: 'due', due: names });
   }
 
   fail(kind) {
@@ -173,7 +202,7 @@ export class Dialog {
   next() {
     const d = this.draft;
     const ask = (field, say) => { this.state = STATES.ASKING; this.pending = field; return this.reply(say); };
-    if (d.name && this.nameUnconfirmed) return ask('name_confirm', msg(`${d.name}, sahi?`, `${d.name}, correct?`, `${d.name}, sariyaa?`, `${dvName(d.name)}, सही?`));
+    if (d.name && this.nameUnconfirmed) return ask('name_confirm', ext(msg(`${d.name}, sahi?`, `${d.name}, correct?`, `${d.name}, sariyaa?`, `${dvName(d.name)}, सही?`), 'nameConfirm', { name: (l) => scriptName(d.name, l) }));
     for (const f of ESSENTIAL_ORDER) {
       if (f === 'name' && !d.name) return ask('name', this.stepMode ? T.stepMode : T.askName);
       if (f === 'visit_type' && !d.visit_type) {
@@ -247,7 +276,7 @@ export class Dialog {
     this.state = STATES.CONFIRMING;
     this.pending = null;
     const order = READBACK_FIELDS.filter((f) => changed.includes(f));
-    return this.reply(readback(this.draft, this.today(), order, msg('Theek hai: ', 'OK: ', 'Sari: ', 'ठीक है: ')), { event: 'corrected', changed: order });
+    return this.reply(readback(this.draft, this.today(), order, ext(msg('Theek hai: ', 'OK: ', 'Sari: ', 'ठीक है: '), 'ok')), { event: 'corrected', changed: order });
   }
 
   save() {

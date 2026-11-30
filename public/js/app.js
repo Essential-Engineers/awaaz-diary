@@ -6,6 +6,8 @@ import { openStore, resetSample, registerRow, appPayload } from './store.js';
 import * as speech from './speech.js';
 import { runSelfTests } from './selftest.js';
 import { metrics, householdHistory, toCSV } from './report.js';
+import { LANGS, PACK } from './langs.js';
+import { scriptName } from './dialog.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,6 +31,7 @@ const HH = Object.fromEntries(HOUSEHOLDS.map((h) => [h.name, h]));
 // Per-viewer preferences only; the app works the same if storage is blocked.
 const prefs = { lang: 'hi', muted: false, simOffline: false };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('awaaz-prefs') || '{}')); } catch { /* private mode */ }
+if (!LANGS.some((l) => l.code === prefs.lang)) prefs.lang = 'hi';
 const savePrefs = () => { try { localStorage.setItem('awaaz-prefs', JSON.stringify(prefs)); } catch { /* ignore */ } };
 
 let store;
@@ -47,7 +50,8 @@ const dialog = new Dialog({ today, getDue: () => dueToday(records, today()).map(
 
 function setStatus(key) {
   const s = STATUS[key] || STATUS.idle;
-  $('status-main').textContent = s[prefs.lang] || s.hi;
+  const pack = PACK[prefs.lang];
+  $('status-main').textContent = pack ? pack.ui[`s_${key === 'asking_missing_field' ? 'asking' : key}`] || s.en : s[prefs.lang] || s.hi;
   $('status-sub').textContent = s.en;
   $('hello').hidden = !['idle', 'paused'].includes(key);
 }
@@ -86,7 +90,7 @@ function toast(text, ms = 2600) {
 
 function fmtField(key, d) {
   switch (key) {
-    case 'name': return d.name ? `${d.name}${HH[d.name] ? ` (${HH[d.name][prefs.lang === 'kn' ? 'kn' : 'hi']})` : ''}` : null;
+    case 'name': return d.name ? `${d.name}${HH[d.name] ? ` (${PACK[prefs.lang] ? scriptName(d.name, prefs.lang) : HH[d.name][prefs.lang === 'kn' ? 'kn' : 'hi']})` : ''}` : null;
     case 'visit_type': return d.visit_type ? VISIT_NAME[d.visit_type] : null;
     case 'pregnancy_month': return d.pregnancy_month ? `${d.pregnancy_month} months` : null;
     case 'bp':
@@ -232,6 +236,7 @@ function renderNetwork() {
 function renderLang() {
   document.documentElement.lang = prefs.lang;
   document.querySelectorAll('.seg-btn').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === prefs.lang)));
+  $('lang-pill').textContent = LANGS.find((l) => l.code === prefs.lang).label;
   setStatus(dialog.state === STATES.IDLE ? 'idle' : dialog.state);
   renderChips();
   renderQuick();
@@ -257,7 +262,7 @@ async function respond(out) {
   const res = await speech.speak(spoken(out.say), prefs.lang, { muted: prefs.muted });
   setMic('');
   if (!res.spoken && res.reason === 'no-voice') {
-    showReply(out.say, 'Is phone par Kannada awaaz nahi hai, jawab screen par. / No Kannada voice on this device; reply shown as text.');
+    showReply(out.say, `No ${LANGS.find((l) => l.code === prefs.lang).en} voice on this device; reply shown as text.`);
   }
 
   if (dialog.state === STATES.IDLE) {
@@ -274,13 +279,18 @@ const QUICK = {
   hi: { yes: ['हाँ', 'Haan'], no: ['नहीं', 'Nahi'], repeat: ['दोबारा'], cancel: ['रद्द', 'Ruko'] },
   kn: { yes: ['ಹೌದು', 'Houdu'], no: ['ಇಲ್ಲ', 'Illa'], repeat: ['ಮತ್ತೆ'], cancel: ['ಬೇಡ', 'Beda'] },
 };
+function quickFor(lang) {
+  if (QUICK[lang]) return QUICK[lang];
+  const u = PACK[lang].ui;
+  return { yes: [u.q_yes, u.q_yes], no: [u.q_no, u.q_no], repeat: [u.q_repeat], cancel: [u.q_cancel, u.q_cancel] };
+}
 function renderQuick() {
   const st = dialog.state;
   const yesNo = st === STATES.CONFIRMING || st === STATES.CORRECTING || (st === STATES.ASKING && ['name_confirm', 'follow_up'].includes(dialog.pending));
   $('quick').hidden = st === STATES.IDLE;
   $('quick').querySelectorAll('[data-q="yes"], [data-q="no"]').forEach((b) => { b.hidden = !yesNo; });
   $('quick').style.gridTemplateColumns = `repeat(${yesNo ? 4 : 2}, 1fr)`;
-  $('quick').querySelectorAll('[data-l]').forEach((el) => { el.textContent = QUICK[prefs.lang][el.dataset.l][0]; });
+  $('quick').querySelectorAll('[data-l]').forEach((el) => { el.textContent = quickFor(prefs.lang)[el.dataset.l][0]; });
 }
 async function onQuick(kind) {
   speech.unlock();
@@ -292,7 +302,7 @@ async function onQuick(kind) {
     if (voiceSession && speech.support.recognition && dialog.state !== STATES.IDLE && !stopListening) startListening();
     return;
   }
-  await submitText(QUICK[prefs.lang][kind][1]);
+  await submitText(quickFor(prefs.lang)[kind][1]);
 }
 
 function startListening() {
@@ -381,7 +391,8 @@ const CHIPS = {
 function renderChips() {
   const box = $('demo-chips');
   box.innerHTML = '';
-  CHIPS[prefs.lang].forEach((c) => {
+  const d = PACK[prefs.lang]?.demo;
+  (CHIPS[prefs.lang] || [d.record, d.yes, d.correct, d.vague, d.due, d.cancel]).forEach((c) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = c;
@@ -556,16 +567,16 @@ async function sync() {
 /* ---------- demo ---------- */
 
 const DEMO = [
-  { cap: '1/5 Subah: aaj kiske ghar? / Morning: who is due today?', hi: 'Aaj kiske ghar jaana hai?', kn: 'Ivattu yaara manege hogbeku?' },
-  { cap: '2/5 Visit ke baad bolna / Speaking right after a visit', hi: 'Diary shuru karo', kn: 'Diary shuru madi' },
-  { hi: 'Lakshmi, saatva mahina, BP check kiya, iron ki goli di, agle hafte phir jaana hai.', kn: 'Lakshmi, ELane tingaLu, BP nodide, iron matre kotte, mundina vaara matte hogtini.' },
-  { cap: '3/5 Awaaz se sudhaar / Correcting by voice', hi: 'Nahi, BP check nahi hua, machine kharab thi', kn: 'Illa, BP nodilla, machine kettide' },
-  { hi: 'Haan, sahi hai', kn: 'Houdu' },
-  { cap: '4/5 Shor, phir adhoori BP / Noisy doorway, then a vague BP', hi: 'Diary shuru karo', kn: 'Diary shuru madi' },
+  { cap: '1/5 Subah: aaj kiske ghar? / Morning: who is due today?', key: 'due', hi: 'Aaj kiske ghar jaana hai?', kn: 'Ivattu yaara manege hogbeku?' },
+  { cap: '2/5 Visit ke baad bolna / Speaking right after a visit', key: 'wake', hi: 'Diary shuru karo', kn: 'Diary shuru madi' },
+  { key: 'record', hi: 'Lakshmi, saatva mahina, BP check kiya, iron ki goli di, agle hafte phir jaana hai.', kn: 'Lakshmi, ELane tingaLu, BP nodide, iron matre kotte, mundina vaara matte hogtini.' },
+  { cap: '3/5 Awaaz se sudhaar / Correcting by voice', key: 'correct', hi: 'Nahi, BP check nahi hua, machine kharab thi', kn: 'Illa, BP nodilla, machine kettide' },
+  { key: 'yes', hi: 'Haan, sahi hai', kn: 'Houdu' },
+  { cap: '4/5 Shor, phir adhoori BP / Noisy doorway, then a vague BP', key: 'wake', hi: 'Diary shuru karo', kn: 'Diary shuru madi' },
   { silence: true },
-  { hi: 'Meena, BP thoda high tha, kal phir jaana hai', kn: 'Meena, BP swalpa jaasti ittu, naale matte hogtini' },
-  { hi: 'Pata nahi', kn: 'Gottilla' },
-  { hi: 'Haan', kn: 'Houdu' },
+  { key: 'vague', hi: 'Meena, BP thoda high tha, kal phir jaana hai', kn: 'Meena, BP swalpa jaasti ittu, naale matte hogtini' },
+  { key: 'unknown', hi: 'Pata nahi', kn: 'Gottilla' },
+  { key: 'yes', hi: 'Haan', kn: 'Houdu' },
   { cap: '5/5 Signal nahi, phir sync / No signal, then sync', action: 'offline' },
   { action: 'sync' },
   { action: 'online' },
@@ -628,8 +639,12 @@ async function runDemo() {
         if (step === DEMO[DEMO.length - 3] && $('sync-dialog').open) $('sync-dialog').close();
       } else if (step.silence) {
         await submitText('', { silence: true });
+      } else if (PACK[prefs.lang] && step.key === 'wake') {
+        // Other languages start the record as a mic tap would.
+        showHeard('Mic', '(tap)');
+        await respond(dialog.start());
       } else {
-        const text = step[prefs.lang] || step.hi;
+        const text = PACK[prefs.lang] ? PACK[prefs.lang].demo[step.key] : step[prefs.lang] || step.hi;
         await typeInto(text);
         if (!demoRunning) break;
         await submitText(text);
@@ -690,17 +705,28 @@ function bind() {
   $('stop-demo').addEventListener('click', stopDemo);
   document.querySelectorAll('[data-go]').forEach((t) => t.addEventListener('click', () => showView(t.dataset.go)));
   $('door-demo').addEventListener('click', () => (demoRunning ? stopDemo() : runDemo()));
-  $('due-speak').addEventListener('click', () => { speech.unlock(); submitText('Aaj kiske ghar jaana hai?'); });
-  document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', async () => {
-    prefs.lang = b.dataset.lang;
-    savePrefs();
-    renderLang();
-    if (prefs.lang === 'kn' && speech.support.synthesis && !(await speech.hasVoice('kn'))) {
-      toast('Kannada voice not found on this device; replies will be shown as large text.', 4500);
-    }
-  }));
+  $('due-speak').addEventListener('click', () => { speech.unlock(); submitText(PACK[prefs.lang]?.demo.due || 'Aaj kiske ghar jaana hai?'); });
+  LANGS.forEach((l) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg-btn';
+    b.dataset.lang = l.code;
+    b.setAttribute('role', 'radio');
+    b.innerHTML = `<span></span><em>${l.en}</em>`;
+    b.querySelector('span').textContent = l.label;
+    b.addEventListener('click', async () => {
+      prefs.lang = l.code;
+      savePrefs();
+      renderLang();
+      if (l.code !== 'hi' && speech.support.synthesis && !(await speech.hasVoice(l.code))) {
+        toast(`${l.en} voice not found on this device; replies will be shown as large text.`, 4500);
+      }
+    });
+    $('lang-seg').append(b);
+  });
   $('sync-btn').addEventListener('click', sync);
   $('sync-pill').addEventListener('click', sync);
+  $('lang-pill').addEventListener('click', () => showView('settings'));
   $('sync-close').addEventListener('click', () => $('sync-dialog').close());
   $('sim-offline').addEventListener('change', (e) => { prefs.simOffline = e.target.checked; savePrefs(); renderNetwork(); renderReport(); });
   $('mute').addEventListener('change', (e) => { prefs.muted = e.target.checked; savePrefs(); if (prefs.muted) speech.stopSpeaking(); });

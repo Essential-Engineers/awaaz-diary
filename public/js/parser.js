@@ -2,16 +2,15 @@
 // script, or a mix) into record fields. No network, no external API.
 import * as L from './lexicon.js';
 
-const DEVANAGARI_DIGITS = /[०-९]/g;
-const KANNADA_DIGITS = /[೦-೯]/g;
+// Indic digit blocks sit 0x80 apart, each with 0-9 at offset 0x66 (Devanagari through Malayalam).
+const INDIC_DIGITS = /[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\u0AEF\u0B66-\u0B6F\u0BE6-\u0BEF\u0C66-\u0C6F\u0CE6-\u0CEF\u0D66-\u0D6F]/g;
 
 // Script-level cleanup: lowercase, drop nukta, unify chandrabindu, native digits to ASCII.
 export function normText(s) {
   return String(s || '')
     .normalize('NFD').replace(/़/g, '').replace(/ँ/g, 'ं').normalize('NFC')
     .toLowerCase()
-    .replace(DEVANAGARI_DIGITS, (d) => String(d.charCodeAt(0) - 0x0966))
-    .replace(KANNADA_DIGITS, (d) => String(d.charCodeAt(0) - 0x0CE6));
+    .replace(INDIC_DIGITS, (d) => String((d.charCodeAt(0) & 0x7f) - 0x66));
 }
 
 // Roman spelling squash so "saatva"/"satva", "teeka"/"tika", "haan"/"han" match.
@@ -68,8 +67,10 @@ function findPhrase(keys, phrase, from = 0) {
 }
 const hasPhrase = (keys, list) => list.some((p) => findPhrase(keys, p) >= 0);
 
+const NEG_SUFFIX = L.GIVEN_NEG_SUFFIX.map(normText);
 function isNeg(k) {
-  return S.neg.has(k) || L.GIVEN_NEG_SUFFIX.some((suf) => k.length > suf.length && k.endsWith(suf));
+  return S.neg.has(k) || NEG_SUFFIX.some((suf) => k.length > suf.length && k.endsWith(suf))
+    || L.NEG_PREFIX.some((pre) => k.length > pre.length + 2 && k.startsWith(pre));
 }
 
 function numAt(keys, i, allowBig = false) {
@@ -169,7 +170,8 @@ export function parse(text, { today = new Date(), households = L.HOUSEHOLDS } = 
   let month = null;
   keys.forEach((k, i) => {
     if (!S.month.has(k)) return;
-    const n = numAt(keys, i - 1) ?? (['ki', 'ka', 'ke', 'की', 'का'].includes(keys[i - 1]) ? numAt(keys, i - 2) : null);
+    let n = numAt(keys, i - 1) ?? (['ki', 'ka', 'ke', 'की', 'का'].includes(keys[i - 1]) ? numAt(keys, i - 2) : null);
+    if (!n && keys[i + 1] === key('wa')) n = numAt(keys, i + 2); // Swahili: "mwezi wa saba"
     if (n && n >= 1 && n <= 9) month = n;
   });
   // "7 nahi, 8 mahina" / "saatva nahi aathva": a negated number is replaced by the next one.
@@ -206,6 +208,7 @@ export function parse(text, { today = new Date(), households = L.HOUSEHOLDS } = 
     keys.forEach((k, i) => {
       const n = numAt(keys, i, true);
       if (n && S.day.has(keys[i + 1])) { fields.follow_up_date = addDays(today, n); r.followUpDays = n; }
+      else if (S.day.has(k) && numAt(keys, i + 1, true)) { const m = numAt(keys, i + 1, true); fields.follow_up_date = addDays(today, m); r.followUpDays = m; }
     });
   }
 

@@ -67,3 +67,24 @@ export const NOT_HOME_PHRASES = [['ghar', 'par', 'nahi'], ['ghar', 'pe', 'nahi']
 export const WAKE_PHRASES = [['diary', 'shuru'], ['डायरी', 'शुरू'], ['start', 'diary'], ['ಡೈರಿ', 'ಶುರು']];
 export const DUE_TODAY_WORDS = ['aaj', 'आज', 'ivattu', 'ಇವತ್ತು', 'indu', 'ಇಂದು', 'today'];
 export const DUE_WHO_WORDS = ['kiske', 'kis', 'kaun', 'किसके', 'किस', 'कौन', 'yaara', 'yaar', 'ಯಾರ', 'ಯಾರು', 'whose', 'who', 'due'];
+
+// Merge the extra language packs (Tamil, Telugu, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Swahili).
+import { PACK, NAME_SCRIPTS } from './langs.js';
+
+export const NEG_PREFIX = [];
+for (const h of HOUSEHOLDS) {
+  Object.assign(h, NAME_SCRIPTS[h.name]);
+  h.alt.push(...Object.values(NAME_SCRIPTS[h.name]));
+}
+for (const { words: w } of Object.values(PACK)) {
+  YES_WORDS.push(...w.yes); NO_WORDS.push(...w.no); CANCEL_WORDS.push(...w.cancel);
+  NEG_WORDS.push(...w.neg); GIVEN_NEG_SUFFIX.push(...w.negSuffix); NEG_PREFIX.push(...(w.negPrefix || []));
+  MONTH_WORDS.push(...w.month); BP_WORDS.push(...w.bp); IRON_WORDS.push(...w.iron);
+  VAGUE_HIGH.push(...w.high); VAGUE_LOW.push(...w.low); DAY_WORDS.push(...w.days);
+  DUE_TODAY_WORDS.push(...w.today); DUE_WHO_WORDS.push(...w.who);
+  MACHINE_WORDS.push(...w.machine); BROKEN_WORDS.push(...w.broken);
+  VISIT_STEMS.pregnancy.push(...w.pregnancy); VISIT_STEMS.immunisation.push(...w.immunisation); VISIT_STEMS.child.push(...w.child);
+  for (const t of w.tomorrow) FOLLOWUP_PHRASES.push([[t], 1]);
+  for (const p of w.nextWeek) FOLLOWUP_PHRASES.unshift([p, 7]);
+  for (const [n, list] of Object.entries(w.numbers)) NUMBER_WORDS[n].push(...list);
+}

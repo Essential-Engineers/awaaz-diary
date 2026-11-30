@@ -250,3 +250,10 @@ pre.json { background: var(--ink); color: #e3f4e1; padding: 14px; border-radius:
 .timeline li::before { content: ""; position: absolute; left: -9px; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); border: 3px solid var(--ground); }
 .timeline .tl-date { font-weight: 800; }
 .timeline .tl-body { font-size: 16px; }
+.top-actions { display: flex; gap: 8px; }
+#lang-pill { min-width: 0; padding: 0 12px; font-size: 15px; }
+/* Long words in Tamil, Malayalam and others must wrap, not overflow. */
+.mic-card .status { flex: 1; min-width: 0; }
+.status-main { overflow-wrap: anywhere; }
+.reply-main, .reply-sub, .card-title, .rec-line, .chips button { overflow-wrap: anywhere; }
+.quick .btn { font-size: 17px; overflow-wrap: anywhere; overflow: hidden; }

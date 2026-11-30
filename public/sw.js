@@ -1,7 +1,7 @@
 // Offline app shell for the app's own files, so it opens with no signal.
-const CACHE = 'awaaz-diary-v3';
+const CACHE = 'awaaz-diary-v4';
 const SHELL = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
-  'js/app.js', 'js/dialog.js', 'js/parser.js', 'js/lexicon.js', 'js/store.js', 'js/speech.js', 'js/selftest.js', 'js/report.js',
+  'js/app.js', 'js/dialog.js', 'js/parser.js', 'js/lexicon.js', 'js/store.js', 'js/speech.js', 'js/selftest.js', 'js/report.js', 'js/langs.js',
   'fonts/anek-latin.woff2', 'fonts/anek-devanagari.woff2', 'fonts/anek-kannada.woff2'];
 
 self.addEventListener('install', (e) => {

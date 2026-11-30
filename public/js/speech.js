@@ -1,5 +1,6 @@
 // Browser speech: Web Speech API recognition (hi-IN / kn-IN) and speech synthesis.
 // Prototype only. Production would run recognition on-device so it works offline.
+import { LOCALE } from './langs.js';
 
 const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 export const support = {
@@ -8,7 +9,8 @@ export const support = {
   synthesis: typeof window !== 'undefined' && 'speechSynthesis' in window,
 };
 
-export const LOCALES = { hi: 'hi-IN', kn: 'kn-IN' };
+
+export const LOCALES = LOCALE;
 const SILENCE_MS = 5000;
 
 export function listen({ lang, onInterim, onResult, onSilence, onError }) {

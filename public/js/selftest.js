@@ -2,6 +2,7 @@
 import { parse, addDays } from './parser.js';
 import { Dialog } from './dialog.js';
 import { followUpStats, toCSV } from './report.js';
+import { PACK, LANGS } from './langs.js';
 
 const TODAY = new Date(2026, 10, 30);
 const WEEK = addDays(TODAY, 7);
@@ -84,6 +85,28 @@ export function runSelfTests() {
     const bad = c.expect === null ? (saved ? ['record was saved'] : []) : saved ? check(saved, c.expect) : ['no record saved'];
     results.push({ group: 'Conversation', label: c.label, input: c.turns.join(' | '), pass: !bad.length, detail: bad.join('; ') });
   }
+  // Every extra language: the demo sentences must parse and complete both demo conversations.
+  for (const [code, pack] of Object.entries(PACK)) {
+    const name = LANGS.find((l) => l.code === code).en;
+    const d = pack.demo;
+    const bad = check(flatten(parse(d.record, { today: TODAY })), FULL);
+    if (!parse(d.due, { today: TODAY }).isDueQuery) bad.push('due question not recognised');
+    const run = (turns) => {
+      const dlg = new Dialog({ today: () => TODAY });
+      let saved = null, last = null;
+      for (const t of turns) { last = dlg.handle(t); if (last.event === 'saved') saved = last.record; }
+      return { saved, say: last?.say?.[code] };
+    };
+    const a1 = run([d.record, d.correct, d.yes]);
+    if (!a1.saved) bad.push('record + correction not saved');
+    else bad.push(...check(a1.saved, { bp_checked: false, notes: 'BP machine not working', pregnancy_month: 7 }));
+    if (!a1.say || a1.say === a1.saved) bad.push('no spoken reply');
+    const a2 = run([d.vague, d.unknown, d.yes]);
+    if (!a2.saved) bad.push('vague BP not saved');
+    else bad.push(...check(a2.saved, { name: 'Meena', flagged: true, follow_up_date: TOMORROW }));
+    results.push({ group: 'Language', label: `${name}: parse, correct, vague BP`, input: d.record, pass: !bad.length, detail: bad.join('; ') });
+  }
+
   // Report: follow-up kept, late and missed, and CSV quoting.
   const rec = (name, visit, follow, created) => ({ name, household_id: name, visit_date: visit, follow_up_date: follow, created_at: created || `${visit}T10:00:00Z`,
     visit_type: 'general', pregnancy_month: null, bp_checked: null, bp_reading: null, iron_given: null, notes: '' });

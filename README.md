@@ -1,6 +1,6 @@
 # Awaaz Diary
 
-A voice-only record keeper for ASHA health workers. After a home visit she speaks once, in her own mix of Hindi, Kannada and English. The app turns that into a structured record, reads it back for her to confirm, and lets her fix it by voice. The record is then output both as a register row and as app-style JSON, so she never enters it twice.
+A voice-only record keeper for ASHA health workers. After a home visit she speaks once, in her own language: Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Bengali, Gujarati, Punjabi or Swahili, mixed with English medical words. The app turns that into a structured record, reads it back for her to confirm, and lets her fix it by voice. The record is then output both as a register row and as app-style JSON, so she never enters it twice.
 
 > "Lakshmi, saatva mahina, BP check kiya, iron ki goli di, agle hafte phir jaana hai."
 >
@@ -47,6 +47,7 @@ The browser only allows mic access on `localhost` or `https`. If you open the ap
 | Offline banner, simulated offline toggle, sync queue, register-row and JSON output | `app.js`, `store.js` |
 | Offline app shell via service worker | `public/sw.js` |
 | No Kannada voice on the device: the reply is shown as large text | `speech.js`, `app.js` |
+| 10 languages (Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Swahili): recognition locale, spoken replies, keywords and household names in each script; self-test runs a full conversation in each | `public/js/langs.js` |
 | Hindi replies are spoken from Devanagari text so hi-IN voices sound natural; Roman Hindi and English subtitles stay on screen | `dialog.js` |
 | Large Haan / Nahi / Dobara / Radd (Yes / No / Repeat / Cancel) buttons as a backup in very noisy homes | `app.js` |
 | Report tab: today's and this week's visits, same-day recording vs the 80% target, follow-ups on time / late / missed, flagged records, sync queue | `public/js/report.js` |
@@ -58,7 +59,8 @@ The browser only allows mic access on `localhost` or `https`. If you open the ap
 public/
   index.html        four screens: Home, Due visits, Report, Settings
   styles.css        mobile-first, 64px+ touch targets, green and white
-  js/lexicon.js     keywords and household names in three scripts
+  js/lexicon.js     Hindi and Kannada keywords; merges the other language packs
+  js/langs.js       language packs: replies, keywords, names, demo sentences
   js/parser.js      rule-based extraction
   js/dialog.js      conversation state machine and readback text (hi / kn / en)
   js/store.js       IndexedDB store, seed data, register and JSON formats
@@ -81,5 +83,6 @@ This runs with plain Node 18 or later and has no dependencies. It covers the par
 ## Limits of this prototype
 
 - Browser speech recognition needs an internet connection. Offline here means storage, the conversation flow and sync. Production would run recognition on-device.
-- Hindi and Kannada only, with a rule-based parser and a fixed household list.
+- Ten languages with a rule-based parser and a fixed household list. Translations beyond Hindi and Kannada are prototype quality and need native-speaker review.
+- Spoken replies need a voice for that language on the device. If there is none, the reply is shown as large text.
 - Sync is simulated. There is no real government app integration, login, maps or analytics, and no health advice.

@@ -35,10 +35,13 @@
       <i class="brand-mark"><svg width="16" height="16"><use href="#i-mic"/></svg></i>
       <span class="brand-text"><span class="brand-en">Awaaz Diary</span><span class="brand-hi">आवाज़ डायरी</span></span>
     </div>
+    <div class="top-actions">
+    <button id="lang-pill" class="pill" type="button" aria-label="Change language">हिंदी</button>
     <button id="sync-pill" class="pill" type="button" aria-label="Sync records">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 4v6h-6l2.3-2.3A6 6 0 0 0 6 12zm16 0a8 8 0 0 1-13.7 5.6L4 20v-6h6l-2.3 2.3A6 6 0 0 0 18 12z"/></svg>
       <span id="sync-count">0</span>
     </button>
+    </div>
   </header>
 
   <main>
@@ -134,10 +137,7 @@
     <!-- SETTINGS -->
     <section id="view-settings" class="view" data-view="settings" hidden>
       <h2 class="section-title">Bhasha <em>Language</em></h2>
-      <div class="seg" role="radiogroup" aria-label="Language">
-        <button type="button" class="seg-btn" data-lang="hi" role="radio">हिंदी<em>Hindi</em></button>
-        <button type="button" class="seg-btn" data-lang="kn" role="radio">ಕನ್ನಡ<em>Kannada</em></button>
-      </div>
+      <div class="seg" id="lang-seg" role="radiogroup" aria-label="Language"></div>
 
       <h2 class="section-title">Sync</h2>
       <p class="consent">Records stay on this phone until you sync.</p>
