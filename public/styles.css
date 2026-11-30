@@ -119,7 +119,7 @@ main { max-width: 520px; margin: 0 auto; padding: 0 16px; }
   font: inherit; font-size: 14px; padding: 8px 12px; min-height: 40px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer;
 }
-.demo-actions { display: flex; gap: 8px; }
+.demo-actions { display: flex; gap: 8px; margin: 6px 0 4px; }
 .demo-caption { margin-top: 10px; font-weight: 700; color: var(--green-dark); }
 
 .btn {
