@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f7a4d">
+  <meta name="description" content="Awaaz Diary: a voice-only visit record keeper for ASHA health workers.">
+  <title>Awaaz Diary</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="offline-banner" class="banner" hidden>
+    <strong>Offline</strong> <span>Records phone par save honge, signal aane par sync. <em>Saved on phone, sync later.</em></span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-hi">आवाज़ डायरी</span>
+      <span class="brand-en">Awaaz Diary</span>
+    </div>
+    <button id="sync-pill" class="pill" type="button" aria-label="Sync records">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 4v6h-6l2.3-2.3A6 6 0 0 0 6 12zm16 0a8 8 0 0 1-13.7 5.6L4 20v-6h6l-2.3 2.3A6 6 0 0 0 18 12z"/></svg>
+      <span id="sync-count">0</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="view-home" class="view" data-view="home">
+      <div class="status">
+        <div id="status-main" class="status-main">Mic dabaiye</div>
+        <div id="status-sub" class="status-sub">Tap the mic</div>
+      </div>
+
+      <button id="mic" class="mic" type="button" aria-label="Start speaking">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
+      </button>
+
+      <div id="reply" class="reply" aria-live="polite" hidden>
+        <div id="reply-main" class="reply-main"></div>
+        <div id="reply-sub" class="reply-sub"></div>
+        <div id="reply-note" class="reply-note" hidden></div>
+      </div>
+      <div id="heard" class="heard" hidden></div>
+
+      <article id="draft" class="card draft" hidden>
+        <div class="card-head">
+          <span class="card-title">Naya record <em>New record</em></span>
+          <span id="draft-state" class="chip"></span>
+        </div>
+        <dl id="draft-fields" class="fields"></dl>
+      </article>
+
+      <details id="demo-box" class="demo" open>
+        <summary>Demo input <em>(speech simulate karein / type instead of speaking)</em></summary>
+        <form id="demo-form" class="demo-form" autocomplete="off">
+          <input id="demo-text" type="text" placeholder="Diary shuru karo" aria-label="Demo input">
+          <button type="submit" class="btn">Bolo<em>Send</em></button>
+        </form>
+        <div class="chips" id="demo-chips"></div>
+        <div class="demo-actions">
+          <button id="run-demo" class="btn btn-primary" type="button">Run demo</button>
+          <button id="stop-demo" class="btn" type="button" hidden>Stop demo</button>
+        </div>
+        <div id="demo-caption" class="demo-caption" hidden></div>
+      </details>
+
+      <h2 class="section-title">Aaj ke records <em>Today's records</em></h2>
+      <div id="today-list" class="list"></div>
+      <p class="fineprint" id="speech-note">Prototype uses browser speech; production would run on-device.</p>
+    </section>
+
+    <!-- DUE VISITS -->
+    <section id="view-due" class="view" data-view="due" hidden>
+      <div class="due-head">
+        <h2 class="section-title">Aaj kiske ghar? <em>Visits due today</em></h2>
+        <button id="due-speak" class="btn btn-primary" type="button">Suniye<em>Listen</em></button>
+      </div>
+      <div id="due-list" class="list"></div>
+      <h2 class="section-title">Aage ke visit <em>Coming up</em></h2>
+      <div id="upcoming-list" class="list"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view" data-view="settings" hidden>
+      <h2 class="section-title">Bhasha <em>Language</em></h2>
+      <div class="seg" role="radiogroup" aria-label="Language">
+        <button type="button" class="seg-btn" data-lang="hi" role="radio">हिंदी<em>Hindi</em></button>
+        <button type="button" class="seg-btn" data-lang="kn" role="radio">ಕನ್ನಡ<em>Kannada</em></button>
+      </div>
+
+      <h2 class="section-title">Sync</h2>
+      <p class="consent">Records stay on this phone until you sync.</p>
+      <button id="sync-btn" class="btn btn-primary btn-wide" type="button">Sync karein<em>Sync now (simulated)</em></button>
+      <label class="toggle"><input id="sim-offline" type="checkbox"> <span>Offline simulate karein <em>Simulate no signal</em></span></label>
+      <label class="toggle"><input id="mute" type="checkbox"> <span>Awaaz band <em>Mute spoken replies</em></span></label>
+
+      <h2 class="section-title">Self-test</h2>
+      <p class="fineprint">Runs sample Hindi and Kannada sentences through the parser and the conversation flow.</p>
+      <button id="run-tests" class="btn btn-wide" type="button">Run self-test</button>
+      <div id="test-summary" class="test-summary" hidden></div>
+      <div id="test-results" class="test-results"></div>
+
+      <h2 class="section-title">Data</h2>
+      <p class="fineprint" id="storage-mode"></p>
+      <button id="reset-data" class="btn btn-wide" type="button">Reset sample data</button>
+      <p class="fineprint">The app makes no clinical decisions. The ASHA is the final authority on every record.</p>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Main">
+    <button type="button" class="tab active" data-go="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg>
+      <span>Ghar</span><em>Home</em>
+    </button>
+    <button type="button" class="tab" data-go="due">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm-2 8h14v10H5z"/></svg>
+      <span>Visit</span><em>Due</em><b id="due-badge" class="badge" hidden></b>
+    </button>
+    <button type="button" class="tab" data-go="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.9a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+      <span>Settings</span><em>Settings</em>
+    </button>
+  </nav>
+
+  <dialog id="sync-dialog" class="sheet">
+    <div class="sheet-head">
+      <h2 id="sync-title">Sync</h2>
+      <button type="button" class="btn" id="sync-close">Band<em>Close</em></button>
+    </div>
+    <p id="sync-msg" class="fineprint"></p>
+    <div id="sync-output"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

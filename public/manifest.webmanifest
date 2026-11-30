@@ -1,0 +1,10 @@
+{
+  "name": "Awaaz Diary",
+  "short_name": "Awaaz Diary",
+  "description": "Voice-only visit records for ASHA health workers.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4faf6",
+  "theme_color": "#1f7a4d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
