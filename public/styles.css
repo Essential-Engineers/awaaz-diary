@@ -166,7 +166,7 @@ main { max-width: 520px; margin: 0 auto; padding: 0 16px; }
 
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   background: #fff; border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -205,3 +205,24 @@ pre.json {
   background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700;
   max-width: calc(100vw - 32px); text-align: center;
 }
+
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.quick .btn { padding: 6px 4px; font-size: 20px; min-width: 0; }
+.quick .btn em { font-size: 13px; }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.tile-label { color: var(--muted); font-size: 14px; font-weight: 600; }
+.tile-value { font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tile-sub { color: var(--muted); font-size: 13px; }
+.tile .chip { align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; }
+.tile .chip svg { width: 14px; height: 14px; fill: currentColor; }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.card.tap { cursor: pointer; width: 100%; text-align: left; font: inherit; color: inherit; }
+.card.tap:focus-visible { outline: 4px solid #f0c674; outline-offset: 2px; }
+.timeline { list-style: none; padding: 0; margin: 10px 0 0; }
+.timeline li { border-left: 3px solid var(--green); padding: 4px 0 12px 14px; position: relative; }
+.timeline li::before { content: ""; position: absolute; left: -8px; top: 8px; width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 3px solid var(--green); }
+.timeline .tl-date { font-weight: 800; }
+.timeline .tl-body { font-size: 16px; }
+.sheet-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }

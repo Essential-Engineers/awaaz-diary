@@ -16,6 +16,12 @@ function seedRecords(today = new Date()) {
     rec('seed3', 'Radha', 'h4', 4, { visit_type: 'bp_check', pregnancy_month: null, bp_checked: true, bp_reading: '146/94', iron_given: null, follow_up_date: addDays(today, 3) }),
     rec('seed4', 'Pooja', 'h5', 20, { visit_type: 'immunisation', pregnancy_month: null, bp_checked: null, iron_given: null, follow_up_date: addDays(today, 10), notes: 'Child: measles dose next' }),
     rec('seed5', 'Sunita', 'h3', 2, { visit_type: 'general', pregnancy_month: null, bp_checked: null, iron_given: null, follow_up_date: null }),
+    // Older history, so the report has follow-ups that were kept, late or missed.
+    rec('seed6', 'Lakshmi', 'h1', 21, { visit_type: 'pregnancy', pregnancy_month: 5, bp_checked: true, bp_reading: '116/74', iron_given: true, follow_up_date: past(7) }),
+    rec('seed7', 'Meena', 'h2', 25, { visit_type: 'pregnancy', pregnancy_month: 3, bp_checked: true, iron_given: false, follow_up_date: past(16), created_at: `${past(24)}T09:00:00.000Z` }),
+    rec('seed8', 'Radha', 'h4', 12, { visit_type: 'bp_check', pregnancy_month: null, bp_checked: true, bp_reading: '150/96', iron_given: null, follow_up_date: past(5) }),
+    rec('seed9', 'Pooja', 'h5', 48, { visit_type: 'immunisation', pregnancy_month: null, bp_checked: null, iron_given: null, follow_up_date: past(20), notes: 'Child: pentavalent dose 3' }),
+    rec('seed10', 'Sunita', 'h3', 9, { visit_type: 'bp_check', pregnancy_month: null, bp_checked: true, bp_reading: '128/84', iron_given: null, follow_up_date: past(2) }),
   ];
 }
 

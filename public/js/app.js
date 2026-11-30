@@ -5,6 +5,7 @@ import { toISO, addDays } from './parser.js';
 import { openStore, resetSample, registerRow, appPayload } from './store.js';
 import * as speech from './speech.js';
 import { runSelfTests } from './selftest.js';
+import { metrics, householdHistory, toCSV } from './report.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,10 +57,14 @@ function setMic(mode) {
   $('mic').setAttribute('aria-label', mode === 'listening' ? 'Stop listening' : 'Start speaking');
 }
 
+const spoken = (say) => (prefs.lang === 'hi' ? say.dv || say.hi : say[prefs.lang] || say.hi);
+let lastSay = null;
+
 function showReply(say, note = '') {
+  lastSay = say;
   $('reply').hidden = false;
   $('reply').classList.toggle('big', Boolean(note));
-  $('reply-main').textContent = say[prefs.lang] || say.hi;
+  $('reply-main').textContent = spoken(say);
   $('reply-sub').textContent = say.en;
   $('reply-note').hidden = !note;
   $('reply-note').textContent = note;
@@ -87,7 +92,7 @@ function fmtField(key, d) {
       if (d.bp_checked === undefined || d.bp_checked === null) return null;
       if (d.bp_checked === false) return 'Not checked';
       if (d.bp_reading) return d.bp_reading;
-      if (d.bp_vague) return `${d.bp_vague}, reading ?`;
+      if (d.bp_vague) return d.flagged ? `${d.bp_vague}, reading not noted` : `${d.bp_vague}, reading ?`;
       return 'Checked';
     case 'iron': return d.iron_given === undefined || d.iron_given === null ? null : d.iron_given ? 'Given' : 'Not given';
     case 'follow': return d.follow_up_date === undefined ? null : d.follow_up_date === null ? 'None' : prettyDate(d.follow_up_date);
@@ -206,6 +211,8 @@ function renderLists() {
     ul.append(card);
   });
 
+  renderReport();
+
   const pending = records.filter((r) => !r.synced).length;
   $('sync-count').textContent = pending;
   $('sync-pill').classList.toggle('pending', pending > 0);
@@ -222,6 +229,8 @@ function renderLang() {
   document.querySelectorAll('.seg-btn').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === prefs.lang)));
   setStatus(dialog.state === STATES.IDLE ? 'idle' : dialog.state);
   renderChips();
+  renderQuick();
+  if (lastSay) showReply(lastSay);
 }
 
 /* ---------- conversation ---------- */
@@ -239,7 +248,8 @@ async function respond(out) {
 
   setStatus('speaking');
   setMic('speaking');
-  const res = await speech.speak(out.say[prefs.lang] || out.say.hi, prefs.lang, { muted: prefs.muted });
+  renderQuick();
+  const res = await speech.speak(spoken(out.say), prefs.lang, { muted: prefs.muted });
   setMic('');
   if (!res.spoken && res.reason === 'no-voice') {
     showReply(out.say, 'Is phone par Kannada awaaz nahi hai, jawab screen par. / No Kannada voice on this device; reply shown as text.');
@@ -252,6 +262,32 @@ async function respond(out) {
   }
   setStatus(dialog.state);
   if (voiceSession && speech.support.recognition && !demoRunning) startListening();
+}
+
+// Big on-screen backup for very noisy homes; voice stays the primary input.
+const QUICK = {
+  hi: { yes: ['हाँ', 'Haan'], no: ['नहीं', 'Nahi'], repeat: ['दोबारा'], cancel: ['रद्द', 'Ruko'] },
+  kn: { yes: ['ಹೌದು', 'Houdu'], no: ['ಇಲ್ಲ', 'Illa'], repeat: ['ಮತ್ತೆ'], cancel: ['ಬೇಡ', 'Beda'] },
+};
+function renderQuick() {
+  const st = dialog.state;
+  const yesNo = st === STATES.CONFIRMING || st === STATES.CORRECTING || (st === STATES.ASKING && ['name_confirm', 'follow_up'].includes(dialog.pending));
+  $('quick').hidden = st === STATES.IDLE;
+  $('quick').querySelectorAll('[data-q="yes"], [data-q="no"]').forEach((b) => { b.hidden = !yesNo; });
+  $('quick').style.gridTemplateColumns = `repeat(${yesNo ? 4 : 2}, 1fr)`;
+  $('quick').querySelectorAll('[data-l]').forEach((el) => { el.textContent = QUICK[prefs.lang][el.dataset.l][0]; });
+}
+async function onQuick(kind) {
+  speech.unlock();
+  if (kind === 'repeat') {
+    if (!lastSay) return;
+    setMic('speaking');
+    await speech.speak(spoken(lastSay), prefs.lang, { muted: prefs.muted });
+    setMic('');
+    if (voiceSession && speech.support.recognition && dialog.state !== STATES.IDLE && !stopListening) startListening();
+    return;
+  }
+  await submitText(QUICK[prefs.lang][kind][1]);
 }
 
 function startListening() {
@@ -349,6 +385,107 @@ function renderChips() {
   });
 }
 
+/* ---------- report ---------- */
+
+const ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+const ICON_WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>';
+
+function tile(label, value, sub, status) {
+  const el = document.createElement('div');
+  el.className = 'tile';
+  el.innerHTML = '<span class="tile-label"></span><span class="tile-value"></span><span class="tile-sub"></span>';
+  el.querySelector('.tile-label').textContent = label;
+  el.querySelector('.tile-value').textContent = value;
+  el.querySelector('.tile-sub').textContent = sub;
+  if (status) {
+    const chip = document.createElement('span');
+    chip.className = `chip ${status.ok ? '' : 'warn'}`;
+    chip.innerHTML = status.ok ? ICON_OK : ICON_WARN;
+    chip.append(status.text);
+    el.append(chip);
+  }
+  return el;
+}
+
+function renderReport() {
+  const m = metrics(records, today());
+  const f = m.followUp;
+  const box = $('tiles');
+  box.innerHTML = '';
+  box.append(
+    tile('Aaj / Today', m.today, `${m.week} visits in the last 7 days`),
+    tile('Same-day record', m.sameDayPct === null ? '-' : `${m.sameDayPct}%`, `${m.sameDayCount} of ${m.monthCount} in 30 days`,
+      m.sameDayPct === null ? null : { ok: m.sameDayPct >= 80, text: m.sameDayPct >= 80 ? 'Target 80% met' : 'Below 80% target' }),
+    tile('Follow-up on time', f.pct === null ? '-' : `${f.pct}%`, `${f.onTime} on time, ${f.late} late, ${f.missed} missed`),
+    tile('Needs review', m.flagged, 'Records flagged by the readback',
+      { ok: m.flagged === 0, text: m.flagged ? 'Check flagged cards' : 'Nothing to check' }),
+    tile('Waiting to sync', m.pendingSync, isOffline() ? 'Offline: queued on phone' : 'Tap sync to send',
+      { ok: m.pendingSync === 0, text: m.pendingSync ? 'Not synced yet' : 'All synced' }),
+    tile('Re-typing saved', `${(m.minutesSaved / 60).toFixed(1)} h`, `Estimate for ${m.monthCount} records in 30 days`),
+  );
+
+  const list = $('household-list');
+  list.innerHTML = '';
+  HOUSEHOLDS.forEach((h) => {
+    const hist = householdHistory(records, h.name);
+    const last = hist[0];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card tap';
+    btn.innerHTML = '<div class="card-head"><span class="card-title"></span><span class="rec-badges"></span></div><div class="rec-line"></div>';
+    btn.querySelector('.card-title').textContent = h.name;
+    const sc = document.createElement('span');
+    sc.className = 'rec-scripts';
+    sc.textContent = `${h.hi} · ${h.kn}`;
+    btn.querySelector('.card-title').append(sc);
+    const chip = document.createElement('span');
+    chip.className = 'chip muted';
+    chip.textContent = `${hist.length} visit${hist.length === 1 ? '' : 's'}`;
+    btn.querySelector('.rec-badges').append(chip);
+    btn.querySelector('.rec-line').textContent = last
+      ? `Last: ${prettyDate(last.visit_date)}${last.follow_up_date ? `. Next: ${prettyDate(last.follow_up_date)}` : ''}`
+      : 'No visits yet';
+    btn.addEventListener('click', () => openHousehold(h));
+    list.append(btn);
+  });
+}
+
+function openHousehold(h) {
+  const hist = householdHistory(records, h.name);
+  openSheet(`${h.name} · ${h.hi} · ${h.kn}`, `${hist.length} visit record(s) on this phone, newest first.`);
+  const ol = document.createElement('ol');
+  ol.className = 'timeline';
+  hist.forEach((r) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<div class="tl-date"></div><div class="tl-body"></div><div class="rec-badges"></div>';
+    li.querySelector('.tl-date').textContent = `${prettyDate(r.visit_date)} · ${VISIT_NAME[r.visit_type] || r.visit_type}`;
+    li.querySelector('.tl-body').textContent = summary(r) || '-';
+    const b = li.querySelector('.rec-badges');
+    if (r.flagged) { const c = document.createElement('span'); c.className = 'chip warn'; c.textContent = 'Check / Dekhein'; b.append(c); }
+    const c = document.createElement('span');
+    c.className = `chip ${r.synced ? 'muted' : ''}`;
+    c.textContent = r.synced ? 'Synced' : 'Saved offline';
+    b.append(c);
+    ol.append(li);
+  });
+  $('sync-output').append(ol);
+}
+
+function downloadCSV(rows = records) {
+  const csv = toCSV(rows);
+  if (!csv) { toast('Koi record nahi / No records to export'); return; }
+  // BOM so Excel opens Devanagari and Kannada names correctly.
+  const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `awaaz-register-${toISO(today())}.csv`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Register CSV downloaded');
+}
+
 /* ---------- sync ---------- */
 
 function openSheet(title, msg) {
@@ -398,7 +535,15 @@ async function sync() {
   const pre = document.createElement('pre');
   pre.className = 'json';
   pre.textContent = JSON.stringify(pending.map(appPayload), null, 2);
-  out.append(h1, registerTable(pending), h2, pre);
+  const actions = document.createElement('div');
+  actions.className = 'sheet-actions';
+  const csvBtn = document.createElement('button');
+  csvBtn.type = 'button';
+  csvBtn.className = 'btn';
+  csvBtn.innerHTML = 'CSV<em>Download these rows</em>';
+  csvBtn.addEventListener('click', () => downloadCSV(pending));
+  actions.append(csvBtn);
+  out.append(h1, registerTable(pending), actions, h2, pre);
 }
 
 /* ---------- demo ---------- */
@@ -442,6 +587,7 @@ async function runDemo() {
   dialog.reset();
   renderLists();
   renderDraft({ draft: null, state: STATES.IDLE });
+  renderQuick();
   demoRunning = true;
   $('run-demo').hidden = true;
   $('stop-demo').hidden = false;
@@ -518,6 +664,7 @@ function bind() {
     submitText(text);
   });
   $('run-demo').addEventListener('click', runDemo);
+  $('quick').querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => onQuick(b.dataset.q)));
   $('stop-demo').addEventListener('click', () => { demoRunning = false; speech.stopSpeaking(); $('demo-caption').textContent = 'Demo roka / Demo stopped'; });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showView(t.dataset.go)));
   $('due-speak').addEventListener('click', () => { speech.unlock(); submitText('Aaj kiske ghar jaana hai?'); });
@@ -532,15 +679,17 @@ function bind() {
   $('sync-btn').addEventListener('click', sync);
   $('sync-pill').addEventListener('click', sync);
   $('sync-close').addEventListener('click', () => $('sync-dialog').close());
-  $('sim-offline').addEventListener('change', (e) => { prefs.simOffline = e.target.checked; savePrefs(); renderNetwork(); });
+  $('sim-offline').addEventListener('change', (e) => { prefs.simOffline = e.target.checked; savePrefs(); renderNetwork(); renderReport(); });
   $('mute').addEventListener('change', (e) => { prefs.muted = e.target.checked; savePrefs(); if (prefs.muted) speech.stopSpeaking(); });
   $('run-tests').addEventListener('click', renderTests);
+  $('csv-btn').addEventListener('click', () => downloadCSV());
   $('reset-data').addEventListener('click', async () => {
     if (!confirm('Sab records hata kar sample data wapas laayein? / Replace all records with sample data?')) return;
     await resetSample(store);
     records = await store.all();
     dialog.reset();
     renderDraft({ draft: null, state: STATES.IDLE });
+    renderQuick();
     renderLists();
     toast('Sample data reset');
   });

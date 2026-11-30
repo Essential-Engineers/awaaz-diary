@@ -23,7 +23,8 @@ Without Docker, any static file server works, for example `npx serve public` or 
 1. **Run demo** (Home screen) plays the scripted story. It goes through the morning due-visits question, a normal record, a voice correction, a noisy failed attempt followed by a vague BP, and offline queueing followed by sync.
 2. **Demo input** box: type what she would say, or tap a sample chip. "Diary shuru karo" starts a record.
 3. **Mic** button (Chrome or Edge): tap and speak in Hindi or, after switching in Settings, in Kannada.
-4. **Settings > Run self-test** runs the sample Hindi and Kannada sentences and conversations, and shows pass or fail for each.
+4. **Report** tab: pilot signals from the records on the phone. Tap a household for its visit history, or download the register as CSV.
+5. **Settings > Run self-test** runs the sample Hindi and Kannada sentences and conversations, and shows pass or fail for each.
 
 The browser only allows mic access on `localhost` or `https`. If you open the app by IP over plain http, use the demo box, which runs the same conversation engine.
 
@@ -46,17 +47,22 @@ The browser only allows mic access on `localhost` or `https`. If you open the ap
 | Offline banner, simulated offline toggle, sync queue, register-row and JSON output | `app.js`, `store.js` |
 | Offline app shell via service worker | `public/sw.js` |
 | No Kannada voice on the device: the reply is shown as large text | `speech.js`, `app.js` |
+| Hindi replies are spoken from Devanagari text so hi-IN voices sound natural; Roman Hindi and English subtitles stay on screen | `dialog.js` |
+| Large Haan / Nahi / Dobara / Radd (Yes / No / Repeat / Cancel) buttons as a backup in very noisy homes | `app.js` |
+| Report tab: today's and this week's visits, same-day recording vs the 80% target, follow-ups on time / late / missed, flagged records, sync queue | `public/js/report.js` |
+| Household visit history (timeline) and register download as CSV for Excel | `report.js`, `app.js` |
 
 ## Project layout
 
 ```
 public/
-  index.html        three screens: Home, Due visits, Settings
+  index.html        four screens: Home, Due visits, Report, Settings
   styles.css        mobile-first, 64px+ touch targets, green and white
   js/lexicon.js     keywords and household names in three scripts
   js/parser.js      rule-based extraction
   js/dialog.js      conversation state machine and readback text (hi / kn / en)
   js/store.js       IndexedDB store, seed data, register and JSON formats
+  js/report.js      pilot metrics, household history, CSV export
   js/speech.js      Web Speech recognition and synthesis wrapper
   js/selftest.js    test cases shared by the app panel and npm test
   js/app.js         UI controller, demo script, sync
@@ -70,7 +76,7 @@ Dockerfile, docker-compose.yml, nginx.conf
 npm test
 ```
 
-This runs with plain Node 18 or later and has no dependencies. It covers the parser on Hindi (Roman and Devanagari), Kannada (Roman and script), mixed-language input, corrections, vague BP, misheard names, and full multi-turn conversations.
+This runs with plain Node 18 or later and has no dependencies. It covers the parser on Hindi (Roman and Devanagari), Kannada (Roman and script), mixed-language input, corrections, vague BP, misheard names, full multi-turn conversations, and the report metrics and CSV export.
 
 ## Limits of this prototype
 

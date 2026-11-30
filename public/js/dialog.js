@@ -5,37 +5,38 @@ import { HOUSEHOLDS } from './lexicon.js';
 
 export const STATES = { IDLE: 'idle', LISTENING: 'listening', CONFIRMING: 'confirming', CORRECTING: 'correcting', ASKING: 'asking_missing_field' };
 
-const msg = (hi, en, kn) => ({ hi, en, kn });
+// hi = Roman Hindi (shown), dv = Devanagari Hindi (spoken, so hi-IN voices sound natural).
+const msg = (hi, en, kn, dv = hi) => ({ hi, en, kn, dv });
 export const T = {
-  start: msg('Boliye, kiska visit tha?', 'Tell me, whose visit was it?', 'Heli, yaara mane bheti?'),
-  noisy: msg('Awaaz saaf nahi aayi, dobara boliye.', 'Could not hear clearly, please say it again.', 'Dhvani spashtavagilla, matte heli.'),
-  unrelated: msg('Yeh samajh nahi aaya, dobara boliye.', 'I did not understand that, please say it again.', 'Artha aagalilla, matte heli.'),
-  stepMode: msg('Chaliye, ek ek karke poochti hoon. Naam boliye.', 'Let me ask one thing at a time. Say the name.', 'Ondondagi keluttene. Hesaru heli.'),
-  askName: msg('Kiska visit tha? Naam boliye.', 'Whose visit was it? Say the name.', 'Yaara mane bheti? Hesaru heli.'),
-  nameAgain: msg('Naam dobara boliye.', 'Say the name again.', 'Hesaru matte heli.'),
-  askType: msg('Kaunsa visit tha? Garbhavastha, teeka, bachche ki jaanch, ya BP?', 'Which visit? Pregnancy, vaccination, child check or BP?', 'Yaava bheti? Garbha, lasike, maguvina pariksha athava BP?'),
-  askFollow: msg('Agla visit kab hai?', 'When is the next visit?', 'Mundina bheti yaavaga?'),
-  askReading: msg('Kitna tha reading?', 'What was the reading?', 'Reading eshtu ittu?'),
-  askWhatWrong: msg('Kya galat hai? Boliye.', 'What is wrong? Tell me.', 'Enu tappu? Heli.'),
-  saved: msg('Save ho gaya. Phone par surakshit hai.', 'Saved offline on this phone.', 'Save aaytu. Phone nalli surakshita.'),
-  cancelled: msg('Theek hai, draft hata diya.', 'OK, draft discarded.', 'Sari, draft tegeyalaytu.'),
-  nothingDue: msg('Aaj koi visit due nahi hai.', 'No visits are due today.', 'Ivattu yaava bheti illa.'),
+  start: msg('Boliye, kiska visit tha?', 'Tell me, whose visit was it?', 'Heli, yaara mane bheti?', 'बोलिए, किसका विज़िट था?'),
+  noisy: msg('Awaaz saaf nahi aayi, dobara boliye.', 'Could not hear clearly, please say it again.', 'Dhvani spashtavagilla, matte heli.', 'आवाज़ साफ़ नहीं आई, दोबारा बोलिए।'),
+  unrelated: msg('Yeh samajh nahi aaya, dobara boliye.', 'I did not understand that, please say it again.', 'Artha aagalilla, matte heli.', 'यह समझ नहीं आया, दोबारा बोलिए।'),
+  stepMode: msg('Chaliye, ek ek karke poochti hoon. Naam boliye.', 'Let me ask one thing at a time. Say the name.', 'Ondondagi keluttene. Hesaru heli.', 'चलिए, एक एक करके पूछती हूँ। नाम बोलिए।'),
+  askName: msg('Kiska visit tha? Naam boliye.', 'Whose visit was it? Say the name.', 'Yaara mane bheti? Hesaru heli.', 'किसका विज़िट था? नाम बोलिए।'),
+  nameAgain: msg('Naam dobara boliye.', 'Say the name again.', 'Hesaru matte heli.', 'नाम दोबारा बोलिए।'),
+  askType: msg('Kaunsa visit tha? Garbhavastha, teeka, bachche ki jaanch, ya BP?', 'Which visit? Pregnancy, vaccination, child check or BP?', 'Yaava bheti? Garbha, lasike, maguvina pariksha athava BP?', 'कौन सा विज़िट था? गर्भावस्था, टीका, बच्चे की जाँच, या बीपी?'),
+  askFollow: msg('Agla visit kab hai?', 'When is the next visit?', 'Mundina bheti yaavaga?', 'अगला विज़िट कब है?'),
+  askReading: msg('Kitna tha reading?', 'What was the reading?', 'Reading eshtu ittu?', 'कितना था रीडिंग?'),
+  askWhatWrong: msg('Kya galat hai? Boliye.', 'What is wrong? Tell me.', 'Enu tappu? Heli.', 'क्या गलत है? बोलिए।'),
+  saved: msg('Save ho gaya. Phone par surakshit hai.', 'Saved offline on this phone.', 'Save aaytu. Phone nalli surakshita.', 'सेव हो गया। फ़ोन पर सुरक्षित है।'),
+  cancelled: msg('Theek hai, draft hata diya.', 'OK, draft discarded.', 'Sari, draft tegeyalaytu.', 'ठीक है, ड्राफ़्ट हटा दिया।'),
+  nothingDue: msg('Aaj koi visit due nahi hai.', 'No visits are due today.', 'Ivattu yaava bheti illa.', 'आज कोई विज़िट ड्यू नहीं है।'),
 };
 
 const VISIT_LABEL = {
-  pregnancy: msg('garbhavastha jaanch', 'pregnancy check', 'garbha pariksha'),
-  immunisation: msg('teeka', 'immunisation', 'lasike'),
-  child: msg('bachche ki jaanch', 'child check', 'maguvina pariksha'),
-  bp_check: msg('BP jaanch', 'BP check', 'BP pariksha'),
-  general: msg('saamanya visit', 'general visit', 'saamanya bheti'),
+  pregnancy: msg('garbhavastha jaanch', 'pregnancy check', 'garbha pariksha', 'गर्भावस्था जाँच'),
+  immunisation: msg('teeka', 'immunisation', 'lasike', 'टीका'),
+  child: msg('bachche ki jaanch', 'child check', 'maguvina pariksha', 'बच्चे की जाँच'),
+  bp_check: msg('BP jaanch', 'BP check', 'BP pariksha', 'बीपी जाँच'),
+  general: msg('saamanya visit', 'general visit', 'saamanya bheti', 'सामान्य विज़िट'),
 };
 const NOTE_LABEL = {
-  'BP machine not working': msg('machine kharab thi', 'machine not working', 'machine kettittu'),
-  'Not at home': msg('ghar par nahi thi', 'not at home', 'maneli iralilla'),
-  'BP high, reading not noted': msg('BP high, reading nahi li', 'BP high, reading not noted', 'BP jaasti, reading illa'),
-  'BP low, reading not noted': msg('BP low, reading nahi li', 'BP low, reading not noted', 'BP kadime, reading illa'),
+  'BP machine not working': msg('machine kharab thi', 'machine not working', 'machine kettittu', 'मशीन खराब थी'),
+  'Not at home': msg('ghar par nahi thi', 'not at home', 'maneli iralilla', 'घर पर नहीं थी'),
+  'BP high, reading not noted': msg('BP high, reading nahi li', 'BP high, reading not noted', 'BP jaasti, reading illa', 'बीपी हाई, रीडिंग नहीं ली'),
+  'BP low, reading not noted': msg('BP low, reading nahi li', 'BP low, reading not noted', 'BP kadime, reading illa', 'बीपी लो, रीडिंग नहीं ली'),
 };
-const COUNT = { hi: ['', 'ek', 'do', 'teen', 'chaar', 'paanch', 'chhah', 'saat', 'aath', 'nau'], kn: ['', 'ondu', 'eradu', 'mooru', 'naalku', 'aidu', 'aaru', 'elu', 'entu', 'ombattu'] };
+const COUNT = { hi: ['', 'ek', 'do', 'teen', 'chaar', 'paanch', 'chhah', 'saat', 'aath', 'nau'], dv: ['', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ'], kn: ['', 'ondu', 'eradu', 'mooru', 'naalku', 'aidu', 'aaru', 'elu', 'entu', 'ombattu'] };
 const ESSENTIAL_ORDER = ['name', 'visit_type', 'follow_up'];
 
 function dayDiff(iso, today) {
@@ -43,42 +44,46 @@ function dayDiff(iso, today) {
   const a = new Date(y, m - 1, d), b = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((a - b) / 86400000);
 }
-function shortDate(iso) {
+function shortDate(iso, locale = 'en-IN') {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: locale === 'en-IN' ? 'short' : 'long' });
 }
+
+const dvName = (name) => HOUSEHOLDS.find((h) => h.name === name)?.hi || name;
+const dvReading = (r) => r.replace('/', ' बटा ');
 
 // One spoken phrase per field, in all three languages.
 export function describe(field, draft, today) {
   switch (field) {
-    case 'name': return draft.name ? msg(draft.name, draft.name, draft.name) : null;
+    case 'name': return draft.name ? msg(draft.name, draft.name, draft.name, dvName(draft.name)) : null;
     case 'pregnancy_month': {
       const n = draft.pregnancy_month;
-      return n ? msg(`${n} mahina`, `${n} months`, `${n} tingalu`) : null;
+      return n ? msg(`${n} mahina`, `${n} months`, `${n} tingalu`, `${n} महीना`) : null;
     }
     case 'visit_type': return draft.visit_type && !(draft.visit_type === 'pregnancy' && draft.pregnancy_month) ? VISIT_LABEL[draft.visit_type] : null;
     case 'bp': {
       if (draft.bp_checked === undefined) return null;
-      if (draft.bp_checked === false) return msg('BP check nahi hua', 'BP not checked', 'BP nodilla');
-      if (draft.bp_reading) return msg(`BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`);
+      if (draft.bp_checked === false) return msg('BP check nahi hua', 'BP not checked', 'BP nodilla', 'बीपी चेक नहीं हुआ');
+      if (draft.bp_reading) return msg(`BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `BP ${draft.bp_reading}`, `बीपी ${dvReading(draft.bp_reading)}`);
       if (draft.bp_vague) return null; // covered by the note
-      return msg('BP check hua', 'BP checked', 'BP nodiddu');
+      return msg('BP check hua', 'BP checked', 'BP nodiddu', 'बीपी चेक हुआ');
     }
     case 'iron_given':
       if (draft.iron_given === undefined) return null;
-      return draft.iron_given ? msg('iron ki goli di', 'iron tablets given', 'iron matre kottaddu') : msg('iron ki goli nahi di', 'iron tablets not given', 'iron matre kottilla');
+      return draft.iron_given ? msg('iron ki goli di', 'iron tablets given', 'iron matre kottaddu', 'आयरन की गोली दी') : msg('iron ki goli nahi di', 'iron tablets not given', 'iron matre kottilla', 'आयरन की गोली नहीं दी');
     case 'follow_up': {
       if (draft.follow_up_date === undefined) return null;
-      if (draft.follow_up_date === null) return msg('agla visit tay nahi', 'no follow-up set', 'mundina bheti illa');
+      if (draft.follow_up_date === null) return msg('agla visit tay nahi', 'no follow-up set', 'mundina bheti illa', 'अगला विज़िट तय नहीं');
       const diff = dayDiff(draft.follow_up_date, today), d = shortDate(draft.follow_up_date);
-      if (diff === 1) return msg('kal phir jaana', 'revisit tomorrow', 'naale bheti');
-      if (diff === 7) return msg('agle hafte phir jaana', 'revisit next week', 'mundina vaara bheti');
-      return msg(`${d} ko phir jaana`, `revisit on ${d}`, `${d} bheti`);
+      if (diff === 1) return msg('kal phir jaana', 'revisit tomorrow', 'naale bheti', 'कल फिर जाना');
+      if (diff === 7) return msg('agle hafte phir jaana', 'revisit next week', 'mundina vaara bheti', 'अगले हफ़्ते फिर जाना');
+      return msg(`${d} ko phir jaana`, `revisit on ${d}`, `${d} bheti`, `${shortDate(draft.follow_up_date, 'hi-IN')} को फिर जाना`);
     }
     case 'notes': {
       if (!draft.notes?.length) return null;
       const parts = draft.notes.map((n) => NOTE_LABEL[n] || msg(n, n, n));
-      return msg(parts.map((p) => p.hi).join(', '), parts.map((p) => p.en).join(', '), parts.map((p) => p.kn).join(', '));
+      const j = (l) => parts.map((p) => p[l]).join(', ');
+      return msg(j('hi'), j('en'), j('kn'), j('dv'));
     }
   }
   return null;
@@ -90,8 +95,8 @@ const FIELD_GROUP = { name: 'name', pregnancy_month: 'pregnancy_month', visit_ty
 export function readback(draft, today, fields = READBACK_FIELDS, prefix = null) {
   const parts = fields.map((f) => describe(f, draft, today)).filter(Boolean);
   const join = (lang) => parts.map((p) => p[lang]).join(', ');
-  const pre = prefix || msg('', '', '');
-  return msg(`${pre.hi}${join('hi')}. Sahi hai?`, `${pre.en}${join('en')}. Correct?`, `${pre.kn}${join('kn')}. Sariyaa?`);
+  const pre = prefix || msg('', '', '', '');
+  return msg(`${pre.hi}${join('hi')}. Sahi hai?`, `${pre.en}${join('en')}. Correct?`, `${pre.kn}${join('kn')}. Sariyaa?`, `${pre.dv}${join('dv')}। सही है?`);
 }
 
 export class Dialog {
@@ -128,7 +133,8 @@ export class Dialog {
     const names = this.getDue();
     if (!names.length) return this.reply(T.nothingDue, { event: 'due', due: names });
     const n = names.length, list = names.join(', ');
-    return this.reply(msg(`Aaj ${COUNT.hi[n] || n} ghar: ${list}.`, `Today, ${n} home${n > 1 ? 's' : ''}: ${list}.`, `Ivattu ${COUNT.kn[n] || n} mane: ${list}.`), { event: 'due', due: names });
+    const dvList = names.map(dvName).join(', ');
+    return this.reply(msg(`Aaj ${COUNT.hi[n] || n} ghar: ${list}.`, `Today, ${n} home${n > 1 ? 's' : ''}: ${list}.`, `Ivattu ${COUNT.kn[n] || n} mane: ${list}.`, `आज ${COUNT.dv[n] || n} घर: ${dvList}।`), { event: 'due', due: names });
   }
 
   fail(kind) {
@@ -167,7 +173,7 @@ export class Dialog {
   next() {
     const d = this.draft;
     const ask = (field, say) => { this.state = STATES.ASKING; this.pending = field; return this.reply(say); };
-    if (d.name && this.nameUnconfirmed) return ask('name_confirm', msg(`${d.name}, sahi?`, `${d.name}, correct?`, `${d.name}, sariyaa?`));
+    if (d.name && this.nameUnconfirmed) return ask('name_confirm', msg(`${d.name}, sahi?`, `${d.name}, correct?`, `${d.name}, sariyaa?`, `${dvName(d.name)}, सही?`));
     for (const f of ESSENTIAL_ORDER) {
       if (f === 'name' && !d.name) return ask('name', this.stepMode ? T.stepMode : T.askName);
       if (f === 'visit_type' && !d.visit_type) {
@@ -241,7 +247,7 @@ export class Dialog {
     this.state = STATES.CONFIRMING;
     this.pending = null;
     const order = READBACK_FIELDS.filter((f) => changed.includes(f));
-    return this.reply(readback(this.draft, this.today(), order, msg('Theek hai: ', 'OK: ', 'Sari: ')), { event: 'corrected', changed: order });
+    return this.reply(readback(this.draft, this.today(), order, msg('Theek hai: ', 'OK: ', 'Sari: ', 'ठीक है: ')), { event: 'corrected', changed: order });
   }
 
   save() {

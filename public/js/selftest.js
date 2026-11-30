@@ -1,6 +1,7 @@
 // Self-test cases shared by the in-app panel and `npm test`.
 import { parse, addDays } from './parser.js';
 import { Dialog } from './dialog.js';
+import { followUpStats, toCSV } from './report.js';
 
 const TODAY = new Date(2026, 10, 30);
 const WEEK = addDays(TODAY, 7);
@@ -83,5 +84,18 @@ export function runSelfTests() {
     const bad = c.expect === null ? (saved ? ['record was saved'] : []) : saved ? check(saved, c.expect) : ['no record saved'];
     results.push({ group: 'Conversation', label: c.label, input: c.turns.join(' | '), pass: !bad.length, detail: bad.join('; ') });
   }
+  // Report: follow-up kept, late and missed, and CSV quoting.
+  const rec = (name, visit, follow, created) => ({ name, household_id: name, visit_date: visit, follow_up_date: follow, created_at: created || `${visit}T10:00:00Z`,
+    visit_type: 'general', pregnancy_month: null, bp_checked: null, bp_reading: null, iron_given: null, notes: '' });
+  const fs = followUpStats([
+    rec('A', '2026-11-01', '2026-11-08'), rec('A', '2026-11-08', null),
+    rec('B', '2026-11-01', '2026-11-08'), rec('B', '2026-11-10', null),
+    rec('C', '2026-11-01', '2026-11-20'),
+  ], TODAY);
+  const fsBad = check(fs, { onTime: 1, late: 1, missed: 1, pct: 33 });
+  results.push({ group: 'Report', label: 'Follow-up on time / late / missed', input: '3 households', pass: !fsBad.length, detail: fsBad.join('; ') });
+  const csv = toCSV([{ ...rec('Lakshmi', '2026-11-30', null), notes: 'BP high, reading not noted' }]);
+  const csvOk = csv.split('\r\n')[1]?.endsWith('"BP high, reading not noted"');
+  results.push({ group: 'Report', label: 'CSV quotes commas in remarks', input: 'BP high, reading not noted', pass: Boolean(csvOk), detail: csvOk ? '' : csv });
   return results;
 }
