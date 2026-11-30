@@ -49,6 +49,7 @@ function setStatus(key) {
   const s = STATUS[key] || STATUS.idle;
   $('status-main').textContent = s[prefs.lang] || s.hi;
   $('status-sub').textContent = s.en;
+  $('hello').hidden = !['idle', 'paused'].includes(key);
 }
 
 function setMic(mode) {
@@ -152,14 +153,17 @@ function summary(r) {
 
 function recordCard(r, extra = '') {
   const el = document.createElement('article');
-  el.className = `card ${extra}`;
+  el.className = `card rec ${extra}`;
   const h = HH[r.name];
   el.innerHTML = `
-    <div class="card-head">
-      <span class="card-title"></span>
-      <span class="rec-badges"></span>
-    </div>
-    <div class="rec-line"></div>`;
+    <span class="rec-ic t-${r.visit_type}"><svg aria-hidden="true"><use href="#i-${r.visit_type}"/></svg></span>
+    <div class="rec-main">
+      <div class="card-head">
+        <span class="card-title"></span>
+        <span class="rec-badges"></span>
+      </div>
+      <div class="rec-line"></div>
+    </div>`;
   const title = el.querySelector('.card-title');
   title.textContent = r.name;
   if (h) {
@@ -194,6 +198,7 @@ function renderLists() {
     line.textContent = `Last visit ${prettyDate(r.visit_date)}: ${summary(r)}`;
     dl.append(card);
   });
+  $('door-due').textContent = due.length;
   $('due-badge').hidden = !due.length;
   $('due-badge').textContent = due.length;
 
@@ -432,7 +437,9 @@ function renderReport() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'card tap';
-    btn.innerHTML = '<div class="card-head"><span class="card-title"></span><span class="rec-badges"></span></div><div class="rec-line"></div>';
+    const type = last ? last.visit_type : 'general';
+    btn.innerHTML = `<div class="rec"><span class="rec-ic t-${type}"><svg aria-hidden="true"><use href="#i-${type}"/></svg></span>`
+      + '<div class="rec-main"><div class="card-head"><span class="card-title"></span><span class="rec-badges"></span></div><div class="rec-line"></div></div></div>';
     btn.querySelector('.card-title').textContent = h.name;
     const sc = document.createElement('span');
     sc.className = 'rec-scripts';
@@ -565,6 +572,19 @@ const DEMO = [
   { action: 'sync' },
 ];
 
+function setDemoDoor(running) {
+  const door = $('door-demo');
+  door.classList.toggle('running', running);
+  door.querySelector('use').setAttribute('href', running ? '#i-stop' : '#i-play');
+  door.querySelector('span').innerHTML = running ? 'Demo rokiye<small>Stop the demo</small>' : 'Demo dekhiye<small>Play the full story</small>';
+}
+
+function stopDemo() {
+  demoRunning = false;
+  speech.stopSpeaking();
+  $('demo-caption').textContent = 'Demo roka / Demo stopped';
+}
+
 async function typeInto(text) {
   const input = $('demo-text');
   input.value = '';
@@ -589,6 +609,7 @@ async function runDemo() {
   renderDraft({ draft: null, state: STATES.IDLE });
   renderQuick();
   demoRunning = true;
+  setDemoDoor(true);
   $('run-demo').hidden = true;
   $('stop-demo').hidden = false;
   $('demo-caption').hidden = false;
@@ -618,6 +639,7 @@ async function runDemo() {
     if (demoRunning) $('demo-caption').textContent = 'Demo poora hua / Demo finished';
   } finally {
     demoRunning = false;
+    setDemoDoor(false);
     prefs.simOffline = false;
     savePrefs();
     renderNetwork();
@@ -631,7 +653,7 @@ async function runDemo() {
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.dataset.view !== name; });
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.go === name));
-  window.scrollTo({ top: 0 });
+  document.querySelector('main').scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function renderTests() {
@@ -665,8 +687,9 @@ function bind() {
   });
   $('run-demo').addEventListener('click', runDemo);
   $('quick').querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => onQuick(b.dataset.q)));
-  $('stop-demo').addEventListener('click', () => { demoRunning = false; speech.stopSpeaking(); $('demo-caption').textContent = 'Demo roka / Demo stopped'; });
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showView(t.dataset.go)));
+  $('stop-demo').addEventListener('click', stopDemo);
+  document.querySelectorAll('[data-go]').forEach((t) => t.addEventListener('click', () => showView(t.dataset.go)));
+  $('door-demo').addEventListener('click', () => (demoRunning ? stopDemo() : runDemo()));
   $('due-speak').addEventListener('click', () => { speech.unlock(); submitText('Aaj kiske ghar jaana hai?'); });
   document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', async () => {
     prefs.lang = b.dataset.lang;

@@ -3,22 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f7a4d">
+  <meta name="theme-color" content="#0f3a2e">
   <meta name="description" content="Awaaz Diary: a voice-only visit record keeper for ASHA health workers.">
   <title>Awaaz Diary</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-pregnancy" viewBox="0 0 24 24"><path d="M12 21s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 8a4.6 4.6 0 0 1 8 2.6C20 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-immunisation" viewBox="0 0 24 24"><path d="M17 3l4 4M19 5l-9.5 9.5M14 6l4 4M8 12l4 4-4 4H4v-4zM3 21l2-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-child" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 10.5h.01M15 10.5h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M9 14.5c1.6 1.6 4.4 1.6 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-bp_check" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-general" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z" fill="currentColor"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm-2 8h14v10H5z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+  <div class="app">
   <div id="offline-banner" class="banner" hidden>
     <strong>Offline</strong> <span>Records phone par save honge, signal aane par sync. <em>Saved on phone, sync later.</em></span>
   </div>
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-hi">आवाज़ डायरी</span>
-      <span class="brand-en">Awaaz Diary</span>
+      <i class="brand-mark"><svg width="16" height="16"><use href="#i-mic"/></svg></i>
+      <span class="brand-text"><span class="brand-en">Awaaz Diary</span><span class="brand-hi">आवाज़ डायरी</span></span>
     </div>
     <button id="sync-pill" class="pill" type="button" aria-label="Sync records">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 4v6h-6l2.3-2.3A6 6 0 0 0 6 12zm16 0a8 8 0 0 1-13.7 5.6L4 20v-6h6l-2.3 2.3A6 6 0 0 0 18 12z"/></svg>
@@ -29,14 +44,18 @@
   <main>
     <!-- HOME -->
     <section id="view-home" class="view" data-view="home">
-      <div class="status">
-        <div id="status-main" class="status-main">Mic dabaiye</div>
-        <div id="status-sub" class="status-sub">Tap the mic</div>
-      </div>
+      <p class="hello" id="hello">Visit ke baad,<br>bas boliye.<em>After a visit, just speak.</em></p>
 
-      <button id="mic" class="mic" type="button" aria-label="Start speaking">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>
-      </button>
+      <div id="demo-caption" class="demo-caption" hidden></div>
+      <div class="mic-card">
+        <button id="mic" class="mic" type="button" aria-label="Start speaking">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg>
+        </button>
+        <div class="status">
+          <div id="status-main" class="status-main">Mic dabaiye</div>
+          <div id="status-sub" class="status-sub">Tap the mic</div>
+        </div>
+      </div>
 
       <div id="reply" class="reply" aria-live="polite" hidden>
         <div id="reply-main" class="reply-main"></div>
@@ -59,13 +78,23 @@
         <dl id="draft-fields" class="fields"></dl>
       </article>
 
-      <details id="demo-box" class="demo" open>
+      <div class="doors">
+        <button type="button" class="door ink" data-go="due">
+          <svg width="30" height="30" aria-hidden="true"><use href="#i-cal"/></svg>
+          <span><b id="door-due">0</b> ghar aaj<small>Visits due today</small></span>
+        </button>
+        <button type="button" class="door gold" id="door-demo">
+          <svg width="30" height="30" aria-hidden="true"><use href="#i-play"/></svg>
+          <span>Demo dekhiye<small>Play the full story</small></span>
+        </button>
+      </div>
+
+      <details id="demo-box" class="demo">
         <summary>Demo input <em>(speech simulate karein / type instead of speaking)</em></summary>
         <div class="demo-actions">
           <button id="run-demo" class="btn btn-primary" type="button">Run demo</button>
           <button id="stop-demo" class="btn" type="button" hidden>Stop demo</button>
         </div>
-        <div id="demo-caption" class="demo-caption" hidden></div>
         <form id="demo-form" class="demo-form" autocomplete="off">
           <input id="demo-text" type="text" placeholder="Diary shuru karo" aria-label="Demo input">
           <button type="submit" class="btn">Bolo<em>Send</em></button>
@@ -158,6 +187,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  </div>
 
   <script type="module" src="js/app.js"></script>
 </body>
